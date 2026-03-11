@@ -1,0 +1,208 @@
+openapi: 3.0.3
+info:
+  title: Student Grades API
+  description: |
+    A simple REST API for managing student grades.
+    Supports listing, adding, and deleting grade records per student.
+  version: 1.0.0
+  contact:
+    name: Student Grades API Support
+
+servers:
+  - url: http://127.0.0.1:5000
+    description: Local development server
+
+tags:
+  - name: Grades
+    description: Operations on student grade records
+
+paths:
+  /students/{student_id}/grades:
+    parameters:
+      - $ref: "#/components/parameters/StudentId"
+
+    get:
+      tags: [Grades]
+      summary: List grades for a student
+      description: Returns all grade records associated with the given student ID.
+      operationId: listGrades
+      responses:
+        "200":
+          description: A list of grade records (may be empty)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  student_id:
+                    type: string
+                    example: S001
+                  grades:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Grade"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+    post:
+      tags: [Grades]
+      summary: Add a grade for a student
+      description: Creates a new grade record for the specified student.
+      operationId: addGrade
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GradeInput"
+            example:
+              subject: Mathematics
+              score: 85.5
+      responses:
+        "201":
+          description: Grade created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Grade"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /students/{student_id}/grades/{grade_id}:
+    parameters:
+      - $ref: "#/components/parameters/StudentId"
+      - $ref: "#/components/parameters/GradeId"
+
+    delete:
+      tags: [Grades]
+      summary: Delete a grade
+      description: Removes the specified grade record for the given student.
+      operationId: deleteGrade
+      responses:
+        "204":
+          description: Grade deleted successfully (no content)
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+components:
+  parameters:
+    StudentId:
+      name: student_id
+      in: path
+      required: true
+      description: Unique identifier for the student (e.g. S001)
+      schema:
+        type: string
+        minLength: 1
+        example: S001
+
+    GradeId:
+      name: grade_id
+      in: path
+      required: true
+      description: Unique integer ID of the grade record
+      schema:
+        type: integer
+        example: 1
+
+  schemas:
+    Grade:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Auto-assigned grade ID
+          example: 1
+        student_id:
+          type: string
+          description: The student this grade belongs to
+          example: S001
+        subject:
+          type: string
+          description: Subject / course name
+          example: Mathematics
+        score:
+          type: number
+          format: float
+          description: Numerical score (0 – 100)
+          minimum: 0
+          maximum: 100
+          example: 85.5
+        grade_letter:
+          type: string
+          description: Letter grade derived from score
+          example: B
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the grade was recorded
+          example: "2026-03-10T17:00:00"
+
+    GradeInput:
+      type: object
+      required:
+        - subject
+        - score
+      properties:
+        subject:
+          type: string
+          description: Subject / course name (non-empty)
+          minLength: 1
+          example: Mathematics
+        score:
+          type: number
+          format: float
+          description: Numerical score between 0 and 100
+          minimum: 0
+          maximum: 100
+          example: 85.5
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Short error title
+          example: Not Found
+        message:
+          type: string
+          description: Human-readable error detail
+          example: Grade with id 99 not found for student S001
+
+    ValidationError:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Validation Error
+        messages:
+          type: object
+          description: Field-level validation error messages
+          additionalProperties:
+            type: string
+          example:
+            score: Score must be a number between 0 and 100
+
+  responses:
+    BadRequest:
+      description: Bad request — malformed JSON or missing Content-Type
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    NotFound:
+      description: The requested resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+    ValidationError:
+      description: Request body failed validation
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ValidationError"
